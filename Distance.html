@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="el"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Απόσταση στον άξονα</title>
+<style>
+:root{--bg:#fff;--tx:#1f1f1e;--mu:#5f5e5a;--sf:#f4f3ee;--bd:#d3d1c7;--ok:#1D9E75;--no:#E24B4A;--pu:#7F77DD;--bl:#378ADD;--okbg:#EAF3DE;--okt:#27500A;--nobg:#FCEBEB;--not:#791F1F;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1f1f1e;--tx:#f1efe8;--mu:#b4b2a9;--sf:#2c2c2a;--bd:#444441;--okbg:#173404;--okt:#C0DD97;--nobg:#501313;--not:#F7C1C1;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1f1f1e;--tx:#f1efe8;--mu:#b4b2a9;--sf:#2c2c2a;--bd:#444441;--okbg:#173404;--okt:#C0DD97;--nobg:#501313;--not:#F7C1C1;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:720px;margin:0 auto;padding:20px 16px 32px}
+h1{font-size:22px;font-weight:500;margin:0 0 4px}
+.sub{color:var(--mu);font-size:14px;margin:0 0 16px}
+.card{background:var(--sf);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:20px}
+input[type=text]{width:84px;font:inherit;font-size:20px;padding:6px 8px;text-align:center;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:8px}
+button{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:8px;cursor:pointer}
+.sy button{width:42px;height:40px;font-size:20px}
+.sy button.on{background:var(--tx);color:var(--bg);border-color:var(--tx)}
+.ex{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px;font-size:13px;color:var(--mu);align-items:center}
+.ex button{font-size:13px;padding:3px 10px}
+svg{display:block;width:100%;touch-action:none}
+svg text{fill:var(--tx);font-family:inherit}
+svg .m{fill:var(--mu)}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.k{font-size:13px;color:var(--mu)}.v{font-size:22px;font-weight:500}
+#vc.y{background:var(--okbg);color:var(--okt)}#vc.n{background:var(--nobg);color:var(--not)}#vc .k{color:inherit}
+input[type=range]{width:100%}
+.res p{margin:4px 0}
+</style></head><body><main>
+<h1>Απόσταση στον άξονα</h1>
+<p class="sub">Γράψε την ανίσωση ή την εξίσωση και δες το σχήμα. Σύρε το σημείο x για να ελέγξεις τη λύση.</p>
+
+<div class="card">
+  <div class="row"><span>d(x,</span><input id="a" type="text" inputmode="decimal" value="3" aria-label="Κέντρο a"><span>)</span>
+  <span class="sy" id="sy" style="display:flex;gap:4px"></span>
+  <input id="r" type="text" inputmode="decimal" value="2" aria-label="Ακτίνα r"></div>
+  <p id="ttl" style="margin:10px 0 0;font-size:18px"></p>
+  <div class="ex"><span>Παραδείγματα:</span><span id="exs" style="display:contents"></span></div>
+</div>
+
+<div class="card" style="padding:8px 8px 4px"><svg id="svg" viewBox="0 0 680 230" role="img" aria-label="Άξονας με τη λύση"></svg>
+<input id="sl" type="range" step="0.1" aria-label="Δοκιμαστικό σημείο x"></div>
+
+<div class="g" style="margin-bottom:14px">
+  <div class="card" style="margin:0"><div class="k">x</div><div class="v" id="vx"></div></div>
+  <div class="card" style="margin:0"><div class="k">d(x, a) = |x − a|</div><div class="v" id="vd"></div></div>
+  <div class="card" id="vc" style="margin:0"><div class="k" id="vk"></div><div class="v" id="vv"></div></div>
+</div>
+
+<div class="card res"><p><span class="k">Λύση με ανισότητες: </span><b id="alg" style="font-weight:500"></b></p>
+<p><span class="k">Σύνολο λύσεων: </span><b id="set" style="font-weight:500"></b></p></div>
+
+<script>
+const $=id=>document.getElementById(id);
+let sym='>',tx=0,init=true,drag=false,vmin=0,vmax=1;
+const fmt=n=>(Math.round(n*100)/100).toString().replace('.',',').replace('-','−');
+const parse=s=>{const v=parseFloat(String(s).replace(',','.').replace('−','-'));return isFinite(v)?v:NaN};
+const S=['<','≤','>','≥','='];
+S.forEach(c=>{const b=document.createElement('button');b.textContent=c;b.setAttribute('aria-label','Σύμβολο '+c);b.onclick=()=>{sym=c;render()};$('sy').appendChild(b)});
+[[3,2,'>'],[-1,4,'≤'],[0,5,'<'],[2,1.5,'≥'],[4,3,'='],[1,-2,'>']].forEach(([a,r,c])=>{const b=document.createElement('button');b.textContent='d(x,'+fmt(a)+') '+c+' '+fmt(r);b.onclick=()=>{$('a').value=fmt(a);$('r').value=fmt(r);sym=c;init=true;render()};$('exs').appendChild(b)});
+const holds=(d,r)=>{const e=Math.abs(d-r)<1e-9;return sym=='<'?d<r&&!e:sym=='≤'?d<r||e:sym=='>'?d>r&&!e:sym=='≥'?d>r||e:e};
+function segs(a,r){const I=Infinity,lo=a-r,hi=a+r;
+ if(sym=='<')return r>0?[[lo,hi,0,0]]:[];
+ if(sym=='≤')return r>=0?[[lo,hi,1,1]]:[];
+ if(sym=='>')return r>=0?[[-I,lo,0,0],[hi,I,0,0]]:[[-I,I,0,0]];
+ if(sym=='≥')return r>0?[[-I,lo,0,1],[hi,I,1,0]]:[[-I,I,0,0]];
+ return r>0?[[lo,lo,1,1],[hi,hi,1,1]]:r==0?[[a,a,1,1]]:[]}
+function alg(a,r){const lo=fmt(a-r),hi=fmt(a+r),no='αδύνατη (καμία λύση)',all='ισχύει για κάθε x';
+ if(sym=='<')return r>0?lo+' < x < '+hi:no;
+ if(sym=='≤')return r>0?lo+' ≤ x ≤ '+hi:r==0?'x = '+fmt(a):no;
+ if(sym=='>')return r>0?'x < '+lo+' ή x > '+hi:r==0?'x ≠ '+fmt(a):all;
+ if(sym=='≥')return r>0?'x ≤ '+lo+' ή x ≥ '+hi:all;
+ return r>0?'x = '+lo+' ή x = '+hi:r==0?'x = '+fmt(a):no}
+function setTxt(sg,a,r){if(!sg.length)return '∅';if(sg.length==1&&sg[0][0]==-Infinity&&sg[0][1]==Infinity)return 'ℝ';
+ if(sym=='=')return '{'+sg.map(s=>fmt(s[0])).join(', ')+'}';
+ if(sym=='≤'&&r==0)return '{'+fmt(a)+'}';
+ return sg.map(s=>(s[0]==-Infinity?'(−∞':(s[2]?'[':'(')+fmt(s[0]))+', '+(s[1]==Infinity?'+∞)':fmt(s[1])+(s[3]?']':')'))).join(' ∪ ')}
+function render(){
+ const a=parse($('a').value),r=parse($('r').value);
+ [...$('sy').children].forEach(b=>b.classList.toggle('on',b.textContent==sym));
+ if(isNaN(a)||isNaN(r)){$('ttl').textContent='Γράψε αριθμούς στα πεδία a και r.';return}
+ const inner=a==0?'x':a>0?'x − '+fmt(a):'x + '+fmt(-a);
+ $('ttl').textContent='d(x, '+fmt(a)+') '+sym+' '+fmt(r)+'   ⇔   |'+inner+'| '+sym+' '+fmt(r);
+ const half=Math.ceil(Math.max(Math.abs(r)*1.6,3));vmin=a-half;vmax=a+half;
+ if(init){tx=a+(r>0?r*1.5:1.5);init=false}
+ tx=Math.max(vmin,Math.min(vmax,Math.round(tx*10)/10));
+ const sl=$('sl');sl.min=vmin;sl.max=vmax;sl.value=tx;
+ const L=40,R=640,AY=130,X=v=>L+(v-vmin)/(vmax-vmin)*(R-L);
+ let s=`<line x1="24" x2="656" y1="${AY}" y2="${AY}" stroke="var(--mu)" stroke-width="1.5"/>`;
+ const raw=(vmax-vmin)/12,p=Math.pow(10,Math.floor(Math.log10(raw))),m=raw/p,step=(m<=1?1:m<=2?2:m<=5?5:10)*p;
+ for(let k=Math.ceil(vmin/step-1e-9);k*step<=vmax+1e-9;k++){const v=Math.round(k*step*1e6)/1e6;
+  s+=`<line x1="${X(v)}" x2="${X(v)}" y1="${AY-5}" y2="${AY+5}" stroke="var(--mu)"/><text class="m" x="${X(v)}" y="${AY+24}" text-anchor="middle" font-size="12">${fmt(v)}</text>`}
+ const sg=segs(a,r);
+ sg.forEach(q=>{const x1=q[0]==-Infinity?24:X(q[0]),x2=q[1]==Infinity?650:X(q[1]);
+  if(x2>x1)s+=`<rect x="${x1}" y="${AY-7}" width="${x2-x1}" height="14" fill="var(--ok)" opacity=".4"/>`;
+  if(q[0]==-Infinity)s+=`<polygon points="24,${AY} 36,${AY-9} 36,${AY+9}" fill="var(--ok)"/>`;
+  if(q[1]==Infinity)s+=`<polygon points="656,${AY} 644,${AY-9} 644,${AY+9}" fill="var(--ok)"/>`});
+ sg.forEach(q=>{const pts=q[0]==q[1]?[[q[0],1]]:[[q[0],q[2]],[q[1],q[3]]];
+  pts.forEach(([v,c])=>{if(Math.abs(v)!=Infinity)s+=`<circle cx="${X(v)}" cy="${AY}" r="7" fill="${c?'var(--ok)':'var(--bg)'}" stroke="var(--ok)" stroke-width="2.5"/>`})});
+ const pxr=Math.abs(r)*(R-L)/(vmax-vmin);
+ s+=`<circle cx="${X(a)}" cy="${AY}" r="4" fill="var(--pu)"/><text x="${X(a)}" y="${AY-22}" text-anchor="middle" font-size="13" fill="var(--pu)" style="fill:var(--pu)">a = ${fmt(a)}</text>`;
+ if(r>0&&pxr>=45){const by=70;
+  [[a-r,a],[a,a+r]].forEach(([u,w])=>{s+=`<line x1="${X(u)}" x2="${X(w)}" y1="${by}" y2="${by}" stroke="var(--pu)" stroke-width="1.5"/><text class="m" x="${(X(u)+X(w))/2}" y="${by-8}" text-anchor="middle" font-size="13">r = ${fmt(r)}</text>`});
+  [a-r,a,a+r].forEach(v=>{s+=`<line x1="${X(v)}" x2="${X(v)}" y1="${by-5}" y2="${by+5}" stroke="var(--pu)" stroke-width="1.5"/>`});
+  [a-r,a+r].forEach(v=>{s+=`<line x1="${X(v)}" x2="${X(v)}" y1="${by+5}" y2="${AY-9}" stroke="var(--pu)" stroke-dasharray="3 3"/><text x="${X(v)}" y="${AY-22}" text-anchor="middle" font-size="13" style="fill:var(--ok)">${fmt(v)}</text>`})}
+ const d=Math.abs(tx-a),ok=holds(d,r),col=ok?'var(--ok)':'var(--no)',c1=X(a),c2=X(tx);
+ s+=`<line x1="${c2}" x2="${c2}" y1="${AY+12}" y2="184" stroke="${col}" stroke-dasharray="3 3"/><line x1="${c1}" x2="${c2}" y1="190" y2="190" stroke="${col}" stroke-width="2"/><line x1="${c1}" x2="${c1}" y1="184" y2="196" stroke="${col}" stroke-width="2"/><line x1="${c2}" x2="${c2}" y1="184" y2="196" stroke="${col}" stroke-width="2"/><text x="${(c1+c2)/2}" y="216" text-anchor="middle" font-size="14">d = ${fmt(d)}</text>`;
+ s+=`<circle cx="${c2}" cy="${AY}" r="11" fill="${col}" stroke="var(--bg)" stroke-width="2" style="cursor:grab"/><text x="${c2}" y="${AY+4}" text-anchor="middle" font-size="12" font-weight="500" style="fill:#fff;pointer-events:none">x</text>`;
+ $('svg').innerHTML=s;
+ $('vx').textContent=fmt(tx);$('vd').textContent=fmt(d);
+ $('vk').textContent='d(x, '+fmt(a)+') '+sym+' '+fmt(r);
+ $('vv').textContent=ok?'Ισχύει':'Δεν ισχύει';$('vc').className='card '+(ok?'y':'n');
+ $('alg').textContent=alg(a,r);$('set').textContent=setTxt(sg,a,r)}
+const fromEv=e=>{const b=$('svg').getBoundingClientRect();return vmin+((e.clientX-b.left)/b.width*680-40)/600*(vmax-vmin)};
+$('svg').addEventListener('pointerdown',e=>{drag=true;$('svg').setPointerCapture(e.pointerId);tx=fromEv(e);render()});
+$('svg').addEventListener('pointermove',e=>{if(drag){tx=fromEv(e);render()}});
+$('svg').addEventListener('pointerup',()=>drag=false);
+$('sl').addEventListener('input',()=>{tx=parseFloat($('sl').value);render()});
+$('a').addEventListener('input',()=>{init=true;render()});$('r').addEventListener('input',()=>{init=true;render()});
+render();
+</script></main></body></html>
